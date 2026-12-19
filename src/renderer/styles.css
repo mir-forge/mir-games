@@ -1,0 +1,323 @@
+/* mir-games 面板样式：纯文字 Tab、紧凑排版、无卡片无胶囊（跟随 MIR 主题变量） */
+
+.mg-root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-primary, #101012);
+  color: var(--text-primary, #f9fafb);
+  font-family: var(--font-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-size: var(--text-sm, 13px);
+}
+
+/* ---------------------------------------------------------------- top bar */
+
+.mg-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 4px;
+  flex-shrink: 0;
+}
+
+.mg-tabs,
+.mg-diffs {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* 纯文字 Tab：选中项只加亮 + 下划线，不要胶囊和边框 */
+.mg-tab {
+  padding: 2px 0;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary, #a1a1aa);
+  font-family: inherit;
+  font-size: var(--text-sm, 13px);
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mg-tab:hover {
+  color: var(--text-primary, #f9fafb);
+}
+
+.mg-tab.on {
+  color: var(--text-primary, #f9fafb);
+  border-bottom-color: var(--accent, #5686fe);
+  font-weight: 600;
+}
+
+.mg-spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mg-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary, #a1a1aa);
+  font-size: var(--text-xs, 12px);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mg-opt input {
+  margin: 0;
+  accent-color: var(--accent, #5686fe);
+}
+
+.mg-link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary, #a1a1aa);
+  font-family: inherit;
+  font-size: var(--text-xs, 12px);
+  line-height: 1.6;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mg-link:hover:not(:disabled) {
+  color: var(--accent, #5686fe);
+}
+
+.mg-link:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------------ stage */
+
+.mg-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 8px;
+  font-size: var(--text-sm, 13px);
+}
+
+.mg-game {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mg-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 2px 0 4px;
+  font-size: var(--text-xs, 12px);
+  color: var(--text-secondary, #a1a1aa);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.mg-stat b {
+  color: var(--text-primary, #f9fafb);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.mg-dim {
+  color: var(--text-tertiary, #71717a);
+}
+
+.mg-foot-hint {
+  flex-shrink: 0;
+  padding-top: 2px;
+  color: var(--text-tertiary, #71717a);
+  font-size: var(--text-xs, 11px);
+}
+
+.mg-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding-top: 4px;
+  font-size: var(--text-xs, 11px);
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ canvas */
+
+.mg-board-wrap,
+.mg-tetris-wrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.mg-tetris-wrap {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mg-canvas {
+  display: block;
+  border-radius: 4px;
+  background: #0f1115;
+}
+
+.mg-side {
+  flex: 0 0 92px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  color: var(--text-secondary, #a1a1aa);
+  font-size: var(--text-xs, 11px);
+}
+
+.mg-side-title {
+  white-space: nowrap;
+}
+
+.mg-next {
+  display: block;
+  border-radius: 4px;
+}
+
+.mg-side-note {
+  text-align: center;
+  line-height: 1.7;
+  color: var(--text-tertiary, #71717a);
+}
+
+.mg-banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(15, 17, 21, 0.88);
+  color: var(--text-primary, #f9fafb);
+  font-size: var(--text-xs, 12px);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------- spider */
+
+.mg-spider {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 120px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 0 6px;
+}
+
+.mg-spider-inner {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mg-card-gap, 6px);
+}
+
+.mg-col {
+  position: relative;
+  flex: 0 0 var(--mg-card-w, 56px);
+  width: var(--mg-card-w, 56px);
+  min-height: var(--mg-card-h, 78px);
+  border-radius: 4px;
+}
+
+.mg-col-target {
+  background: rgba(86, 134, 254, 0.12);
+}
+
+.mg-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--mg-card-h, 78px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: #f8fafc;
+  color: #1f2937;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  user-select: none;
+  cursor: pointer;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.mg-card.mg-red {
+  color: #dc2626;
+}
+
+.mg-card.mg-down {
+  background: repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.06) 0 4px,
+      transparent 4px 8px
+    ),
+    #2f3a52;
+  color: transparent;
+  cursor: default;
+}
+
+.mg-card.mg-sel {
+  outline: 2px solid var(--accent, #5686fe);
+  outline-offset: -2px;
+}
+
+.mg-card-corner {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.mg-card-big {
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.9;
+}
+
+.mg-drag {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.mg-drag .mg-card {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+}
+
+.mg-card-drag {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
