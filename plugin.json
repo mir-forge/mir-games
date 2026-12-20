@@ -1,8 +1,8 @@
 {
   "id": "mir-games",
   "name": "Games",
-  "version": "0.1.0",
-  "description": "小游戏合集插件：贪吃蛇 / 俄罗斯方块 / 蜘蛛纸牌。规则写成纯函数模块（可单测），渲染层只用 Canvas 2D 与 DOM，零外部依赖；侧栏全局面板纯文字 Tab 切换游戏，最高分按游戏分开持久化到 ~/.mir/mir-games/，附只读 MCP 工具 games_highscores。",
+  "version": "0.2.0",
+  "description": "小游戏合集插件（共 8 款）：贪吃蛇 / 俄罗斯方块 / 蜘蛛纸牌 / 2048 / 扫雷 / 打砖块 / 五子棋 / 记忆翻牌。规则写成纯函数模块（可单测），渲染层只用 Canvas 2D 与 DOM，零外部依赖；侧栏全局面板纯文字 Tab 切换游戏，最高分按游戏分开持久化到 ~/.mir/mir-games/，附只读 MCP 工具 games_highscores。",
   "author": "MIR Community",
   "main": "main.js",
   "mainMain": "main-main.js",

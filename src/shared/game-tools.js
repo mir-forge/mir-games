@@ -9,6 +9,7 @@ import { GAME_IDS, GAME_LABELS, isGameId, summarizeRecord } from './score-model.
 
 export const TOOL_NAMES = ['games_highscores'];
 
+/** 每款游戏返回给 MCP 的精简字段（不把整份记录原样吐出去）。 */
 function briefRecord(game, record) {
   if (game === 'snake') {
     return { highScore: record.highScore, bestAt: record.bestAt, plays: record.plays, totalScore: record.totalScore, lastScore: record.lastScore };
@@ -24,12 +25,60 @@ function briefRecord(game, record) {
       lastScore: record.lastScore
     };
   }
+  if (game === 'spider') {
+    return {
+      plays: record.plays,
+      wins: record.wins,
+      bestMoves: record.bestMoves,
+      bestTimeMs: record.bestTimeMs,
+      byDifficulty: record.byDifficulty
+    };
+  }
+  if (game === 'g2048') {
+    return {
+      highScore: record.highScore,
+      bestTile: record.bestTile,
+      bestAt: record.bestAt,
+      plays: record.plays,
+      totalScore: record.totalScore,
+      lastScore: record.lastScore
+    };
+  }
+  if (game === 'minesweeper') {
+    return {
+      plays: record.plays,
+      wins: record.wins,
+      bestTimeMs: record.bestTimeMs,
+      byLevel: record.byLevel
+    };
+  }
+  if (game === 'breakout') {
+    return {
+      highScore: record.highScore,
+      bestLevel: record.bestLevel,
+      bestAt: record.bestAt,
+      plays: record.plays,
+      totalScore: record.totalScore,
+      lastScore: record.lastScore
+    };
+  }
+  if (game === 'gomoku') {
+    return {
+      plays: record.plays,
+      wins: record.wins,
+      losses: record.losses,
+      aiPlays: record.aiPlays,
+      aiWins: record.aiWins,
+      aiLosses: record.aiLosses,
+      bestAt: record.bestAt
+    };
+  }
   return {
     plays: record.plays,
     wins: record.wins,
     bestMoves: record.bestMoves,
     bestTimeMs: record.bestTimeMs,
-    byDifficulty: record.byDifficulty
+    bySize: record.bySize
   };
 }
 

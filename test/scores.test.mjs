@@ -27,9 +27,14 @@ async function withTmpDir(fn) {
   }
 }
 
-test('成绩模型：三款游戏各有独立默认记录', () => {
-  assert.deepEqual([...GAME_IDS], ['snake', 'tetris', 'spider']);
+test('成绩模型：八款游戏各有独立默认记录', () => {
+  assert.deepEqual([...GAME_IDS], ['snake', 'tetris', 'spider', 'g2048', 'minesweeper', 'breakout', 'gomoku', 'memory']);
   assert.equal(GAME_LABELS.snake, '贪吃蛇');
+  assert.equal(GAME_LABELS.g2048, '2048');
+  assert.equal(GAME_LABELS.minesweeper, '扫雷');
+  assert.equal(GAME_LABELS.breakout, '打砖块');
+  assert.equal(GAME_LABELS.gomoku, '五子棋');
+  assert.equal(GAME_LABELS.memory, '记忆翻牌');
   const snake = defaultGameRecord('snake');
   assert.equal(snake.highScore, 0);
   assert.equal(snake.plays, 0);
@@ -40,6 +45,22 @@ test('成绩模型：三款游戏各有独立默认记录', () => {
   const spider = defaultGameRecord('spider');
   assert.equal(spider.wins, 0);
   assert.deepEqual(Object.keys(spider.byDifficulty).sort(), ['1', '2', '4']);
+
+  const g2048 = defaultGameRecord('g2048');
+  assert.equal(g2048.highScore, 0);
+  assert.equal(g2048.bestTile, 0);
+  const mines = defaultGameRecord('minesweeper');
+  assert.deepEqual(Object.keys(mines.byLevel), ['beginner', 'intermediate', 'expert']);
+  assert.equal(mines.bestTimeMs, null);
+  const breakout = defaultGameRecord('breakout');
+  assert.equal(breakout.bestLevel, 1);
+  const gomoku = defaultGameRecord('gomoku');
+  assert.equal(gomoku.wins, 0);
+  assert.equal(gomoku.aiLosses, 0);
+  const memory = defaultGameRecord('memory');
+  assert.deepEqual(Object.keys(memory.bySize), ['4', '6']);
+  assert.equal(memory.bestMoves, null);
+
   assert.throws(() => defaultGameRecord('chess'), /未知的游戏/);
 });
 
@@ -137,6 +158,141 @@ test('成绩模型：summarizeRecord 文案', () => {
   assert.match(spiderText, /1 花色：1 胜 \/ 2 局，最少 99 步/);
 });
 
+test('成绩模型：applyGameResult —— 2048 记最高分与最大方块', () => {
+  let rec = defaultGameRecord('g2048');
+  let res = applyGameResult(rec, 'g2048', { score: 2000, tile: 512 }, { at: NOW });
+  assert.equal(res.record.highScore, 2000);
+  assert.equal(res.record.bestTile, 512);
+  assert.equal(res.record.plays, 1);
+  assert.equal(res.record.totalScore, 2000);
+  assert.equal(res.improved.highScore, true);
+  assert.equal(res.previousHighScore, 0);
+
+  // 分数更低但最大方块更大：最高分不覆盖，bestTile 更新
+  res = applyGameResult(res.record, 'g2048', { score: 1500, tile: 1024 }, { at: NOW + 1000 });
+  assert.equal(res.record.highScore, 2000);
+  assert.equal(res.record.bestTile, 1024);
+  assert.equal(res.record.lastScore, 1500);
+  assert.equal(res.record.plays, 2);
+  assert.equal(res.improved.highScore, false);
+  assert.match(summarizeRecord('g2048', res.record), /最高分 2000（最大方块 1024，玩过 2 局）/);
+});
+
+test('成绩模型：applyGameResult —— 扫雷按难度分桶记最佳时间', () => {
+  let res = applyGameResult(defaultGameRecord('minesweeper'), 'minesweeper', { level: 'beginner', won: true, timeMs: 45000 }, { at: NOW });
+  assert.equal(res.record.plays, 1);
+  assert.equal(res.record.wins, 1);
+  assert.equal(res.record.byLevel.beginner.wins, 1);
+  assert.equal(res.record.byLevel.beginner.bestTimeMs, 45000);
+  assert.equal(res.record.bestTimeMs, 45000);
+  assert.equal(res.improved.bestTimeMs, true);
+
+  // 同难度更快 → 刷新；更慢 → 不覆盖
+  res = applyGameResult(res.record, 'minesweeper', { level: 'beginner', won: true, timeMs: 30000 }, { at: NOW });
+  assert.equal(res.record.byLevel.beginner.bestTimeMs, 30000);
+  res = applyGameResult(res.record, 'minesweeper', { level: 'beginner', won: true, timeMs: 90000 }, { at: NOW });
+  assert.equal(res.record.byLevel.beginner.bestTimeMs, 30000);
+  assert.equal(res.record.byLevel.beginner.wins, 3);
+
+  // 失败不记最佳时间，但计局数
+  res = applyGameResult(res.record, 'minesweeper', { level: 'expert', won: false, timeMs: 12000 }, { at: NOW });
+  assert.equal(res.record.byLevel.expert.plays, 1);
+  assert.equal(res.record.byLevel.expert.wins, 0);
+  assert.equal(res.record.byLevel.expert.bestTimeMs, null);
+  assert.equal(res.record.wins, 3);
+  assert.equal(res.record.plays, 4);
+  assert.equal(res.record.bestTimeMs, 30000, '全局最佳时间只由通关局刷新');
+
+  // 非法难度回退 beginner
+  res = applyGameResult(res.record, 'minesweeper', { level: '??', won: true, timeMs: 1000 }, { at: NOW });
+  assert.equal(res.record.byLevel.beginner.plays, 4);
+
+  const text = summarizeRecord('minesweeper', res.record);
+  assert.match(text, /通关 4 次 \/ 共 5 局/);
+  assert.match(text, /初级：4 胜 \/ 4 局，最佳 1 秒/);
+  assert.match(text, /高级：0 胜 \/ 1 局/);
+});
+
+test('成绩模型：applyGameResult —— 打砖块记最高分与最远关卡', () => {
+  let res = applyGameResult(defaultGameRecord('breakout'), 'breakout', { score: 900, level: 3 }, { at: NOW });
+  assert.equal(res.record.highScore, 900);
+  assert.equal(res.record.bestLevel, 3);
+  assert.equal(res.record.plays, 1);
+  res = applyGameResult(res.record, 'breakout', { score: 400, level: 5 }, { at: NOW });
+  assert.equal(res.record.highScore, 900, '分数低不覆盖');
+  assert.equal(res.record.bestLevel, 5, '但关卡更远要记');
+  assert.equal(res.record.lastScore, 400);
+  assert.match(summarizeRecord('breakout', res.record), /最高分 900（最远到第 5 关，玩过 2 局）/);
+});
+
+test('成绩模型：applyGameResult —— 五子棋记胜负与人机战绩', () => {
+  let res = applyGameResult(defaultGameRecord('gomoku'), 'gomoku', { mode: 'ai', won: true }, { at: NOW });
+  assert.equal(res.record.plays, 1);
+  assert.equal(res.record.wins, 1);
+  assert.equal(res.record.aiPlays, 1);
+  assert.equal(res.record.aiWins, 1);
+  assert.equal(res.record.losses, 0);
+  res = applyGameResult(res.record, 'gomoku', { mode: 'ai', won: false }, { at: NOW });
+  assert.equal(res.record.losses, 1);
+  assert.equal(res.record.aiLosses, 1);
+  assert.equal(res.record.wins, 1);
+  // 双人对局：计总局数，不计人机
+  res = applyGameResult(res.record, 'gomoku', { mode: 'pvp', won: true }, { at: NOW });
+  assert.equal(res.record.plays, 3);
+  assert.equal(res.record.wins, 2);
+  assert.equal(res.record.aiPlays, 2, '双人对局不计入人机局数');
+  assert.equal(res.record.aiWins, 1);
+  // 和棋：只计局数
+  res = applyGameResult(res.record, 'gomoku', { mode: 'ai', draw: true }, { at: NOW });
+  assert.equal(res.record.plays, 4);
+  assert.equal(res.record.wins, 2);
+  assert.equal(res.record.losses, 1);
+  assert.match(summarizeRecord('gomoku', res.record), /胜 2 \/ 负 1（共 4 局；人机 1 胜 \/ 1 负）/);
+});
+
+test('成绩模型：applyGameResult —— 记忆翻牌按尺寸分桶记步数与用时', () => {
+  let res = applyGameResult(defaultGameRecord('memory'), 'memory', { size: 4, won: true, moves: 14, timeMs: 30000 }, { at: NOW });
+  assert.equal(res.record.plays, 1);
+  assert.equal(res.record.wins, 1);
+  assert.equal(res.record.bySize['4'].bestMoves, 14);
+  assert.equal(res.record.bySize['4'].bestTimeMs, 30000);
+  assert.equal(res.record.bestMoves, 14);
+  res = applyGameResult(res.record, 'memory', { size: 4, won: true, moves: 12, timeMs: 50000 }, { at: NOW });
+  assert.equal(res.record.bySize['4'].bestMoves, 12, '步数更少 → 刷新');
+  assert.equal(res.record.bySize['4'].bestTimeMs, 30000, '时间没更快 → 不覆盖');
+  res = applyGameResult(res.record, 'memory', { size: 6, won: true, moves: 40, timeMs: 120000 }, { at: NOW });
+  assert.equal(res.record.bySize['6'].bestMoves, 40);
+  assert.equal(res.record.bySize['4'].plays, 2, '6x6 不影响 4x4 分桶');
+  res = applyGameResult(res.record, 'memory', { size: 6, won: false, moves: 30 }, { at: NOW });
+  assert.equal(res.record.bySize['6'].plays, 2);
+  assert.equal(res.record.bySize['6'].wins, 1);
+  const text = summarizeRecord('memory', res.record);
+  assert.match(text, /通关 3 次 \/ 共 4 局/);
+  assert.match(text, /4×4：2 胜 \/ 2 局，最少 12 步、最快 30 秒/);
+  assert.match(text, /6×6：1 胜 \/ 2 局/);
+});
+
+test('成绩存储：八款游戏全部能落盘并读回', async () => {
+  await withTmpDir(async (dir) => {
+    const store = new ScoreStore({ dataDir: dir, now: () => NOW });
+    await store.load();
+    await store.record('g2048', { score: 100, tile: 256 });
+    await store.record('minesweeper', { level: 'intermediate', won: true, timeMs: 60000 });
+    await store.record('breakout', { score: 500, level: 2 });
+    await store.record('gomoku', { mode: 'ai', won: true });
+    await store.record('memory', { size: 6, won: true, moves: 22, timeMs: 90000 });
+    const files = (await readdir(dir)).sort();
+    assert.deepEqual(files, ['breakout.json', 'g2048.json', 'gomoku.json', 'memory.json', 'minesweeper.json']);
+    const all = await store.readAll();
+    assert.equal(all.g2048.bestTile, 256);
+    assert.equal(all.minesweeper.byLevel.intermediate.bestTimeMs, 60000);
+    assert.equal(all.breakout.bestLevel, 2);
+    assert.equal(all.gomoku.aiWins, 1);
+    assert.equal(all.memory.bySize['6'].bestMoves, 22);
+    assert.equal(all.snake.plays, 0, '没玩过的游戏是默认记录');
+  });
+});
+
 test('成绩存储：三款游戏各写一个文件、按游戏分开存、0600 权限', async () => {
   await withTmpDir(async (dir) => {
     const store = new ScoreStore({ dataDir: dir, now: () => NOW });
@@ -150,7 +306,7 @@ test('成绩存储：三款游戏各写一个文件、按游戏分开存、0600 
 
     const files = (await readdir(dir)).sort();
     assert.deepEqual(files, ['snake.json', 'spider.json', 'tetris.json'], '每款游戏一个文件');
-    for (const game of GAME_IDS) {
+    for (const game of ['snake', 'tetris', 'spider']) {
       const raw = JSON.parse(await readFile(scoreFilePath(game, dir), 'utf8'));
       assert.equal(raw.game, game);
       const info = await stat(scoreFilePath(game, dir));
@@ -261,7 +417,9 @@ test('MCP 工具 games_highscores：只读、可按游戏过滤、非法游戏�
 
     const all = await tools.games_highscores();
     assert.equal(all.ok, true);
-    assert.equal(all.count, 3);
+    assert.equal(all.count, GAME_IDS.length);
+    assert.equal(all.count, 8);
+    assert.deepEqual(Object.keys(all.games).sort(), [...GAME_IDS].sort());
     assert.equal(all.games.snake.highScore, 60);
     assert.equal(all.games.snake.label, '贪吃蛇');
     assert.equal(all.games.spider.byDifficulty['2'].bestMoves, 150);

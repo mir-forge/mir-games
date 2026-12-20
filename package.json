@@ -1,12 +1,12 @@
 {
   "name": "mir-games",
-  "version": "0.1.0",
-  "description": "MIR games plugin: Snake / Tetris / Spider Solitaire built with pure-function rule modules + Canvas 2D / DOM rendering (no game engine, no runtime deps).",
+  "version": "0.2.0",
+  "description": "MIR games plugin: 8 casual mini games (Snake / Tetris / Spider Solitaire / 2048 / Minesweeper / Breakout / Gomoku / Memory) built with pure-function rule modules + Canvas 2D / DOM rendering (no game engine, no runtime deps).",
   "type": "module",
   "main": "main-main.js",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node --check src/shared/rng.js src/shared/snake-logic.js src/shared/tetris-logic.js src/shared/spider-logic.js src/shared/score-model.js src/shared/score-store.js src/shared/paths.js src/shared/game-tools.js src/main/index.js src/mcp/server.js src/renderer/index.js src/renderer/api.js src/renderer/use-game-loop.js src/renderer/draw.js scripts/build.mjs",
+    "check": "node --check src/shared/rng.js src/shared/snake-logic.js src/shared/tetris-logic.js src/shared/spider-logic.js src/shared/g2048-logic.js src/shared/minesweeper-logic.js src/shared/breakout-logic.js src/shared/gomoku-logic.js src/shared/memory-logic.js src/shared/score-model.js src/shared/score-store.js src/shared/paths.js src/shared/game-tools.js src/main/index.js src/mcp/server.js src/renderer/index.js src/renderer/api.js src/renderer/use-game-loop.js src/renderer/draw.js scripts/build.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "engines": {

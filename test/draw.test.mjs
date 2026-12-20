@@ -1,7 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { setupCanvas, drawSnake, drawTetris, drawTetrisPreview, TETRIS_COLORS } from '../src/renderer/draw.js';
+import {
+  setupCanvas,
+  drawSnake,
+  drawTetris,
+  drawTetrisPreview,
+  draw2048,
+  drawBreakout,
+  drawGomoku,
+  TETRIS_COLORS
+} from '../src/renderer/draw.js';
+import { createG2048State, emptyBoard } from '../src/shared/g2048-logic.js';
+import {
+  BREAKOUT_H,
+  BREAKOUT_STATUS,
+  BREAKOUT_W,
+  createBreakoutState,
+  launchBall,
+  stepBreakout
+} from '../src/shared/breakout-logic.js';
+import { createGomokuState, placeStone } from '../src/shared/gomoku-logic.js';
 import { createSnakeState, stepSnake } from '../src/shared/snake-logic.js';
 import {
   createTetrisState,
@@ -100,4 +119,63 @@ test('绘制：俄罗斯方块（含 ghost / 下一块预览）能画，颜色�
   const emptyPreview = fakeCanvas();
   assert.doesNotThrow(() => drawTetrisPreview(emptyPreview.canvas, null));
   assert.doesNotThrow(() => drawTetrisPreview(emptyPreview.canvas, 'X'));
+});
+
+test('绘制：2048（开局 / 带 2048 大数 / 满盘）能画且不报错', () => {
+  const { canvas, calls } = fakeCanvas();
+  const ctx = setupCanvas(canvas, 4 * 60, 4 * 60);
+  const s = createG2048State({ rng: mulberry32(31) });
+  assert.doesNotThrow(() => draw2048(ctx, s, { cell: 60 }));
+  assert.ok(calls.some((c) => c.name === 'fillText'), '有方块就应该写字');
+  assert.ok(calls.some((c) => c.name === 'fill'));
+
+  const big = {
+    ...s,
+    board: [
+      [2, 4, 8, 16],
+      [32, 64, 128, 256],
+      [512, 1024, 2048, 4096],
+      [8192, 0, 0, 0]
+    ]
+  };
+  const before = calls.length;
+  assert.doesNotThrow(() => draw2048(ctx, big, { cell: 60 }));
+  assert.ok(calls.length > before);
+  // 空棋盘（只有底色）也能画
+  assert.doesNotThrow(() => draw2048(ctx, { ...s, board: emptyBoard() }, { cell: 20 }));
+});
+
+test('绘制：打砖块（待发球 / 对打中 / 结束）能画且不报错', () => {
+  const { canvas, calls } = fakeCanvas();
+  const ctx = setupCanvas(canvas, BREAKOUT_W, BREAKOUT_H);
+  const ready = createBreakoutState();
+  assert.doesNotThrow(() => drawBreakout(ctx, ready, { scale: 1, worldW: BREAKOUT_W, worldH: BREAKOUT_H }));
+  assert.ok(calls.some((c) => c.name === 'fillRect'));
+  assert.ok(calls.some((c) => c.name === 'arc'), '应该画了球');
+  assert.ok(calls.some((c) => c.name === 'scale'), '按面板尺寸整体缩放');
+
+  const running = stepBreakout(launchBall(ready), 16);
+  assert.doesNotThrow(() => drawBreakout(ctx, running, { scale: 0.5 }));
+  const over = { ...running, status: BREAKOUT_STATUS.over, lives: 0, bricks: running.bricks.map((b) => ({ ...b, alive: false })) };
+  assert.doesNotThrow(() => drawBreakout(ctx, over, { scale: 0.5 }));
+});
+
+test('绘制：五子棋（空盘 / 落子 / 连五高亮）能画且不报错', () => {
+  const { canvas, calls } = fakeCanvas();
+  const ctx = setupCanvas(canvas, 16 * 24, 16 * 24);
+  let s = createGomokuState({ mode: 'pvp' });
+  assert.doesNotThrow(() => drawGomoku(ctx, s, { cell: 24, pad: 12 }));
+  assert.ok(calls.some((c) => c.name === 'stroke'), '应该画了棋盘线');
+
+  for (let i = 0; i < 4; i += 1) {
+    s = placeStone(s, 7 * 15 + i);
+    s = placeStone(s, 8 * 15 + i);
+  }
+  s = placeStone(s, 7 * 15 + 4);
+  assert.equal(s.over, true);
+  assert.ok(Array.isArray(s.winLine));
+  const before = calls.length;
+  assert.doesNotThrow(() => drawGomoku(ctx, s, { cell: 24, pad: 12 }));
+  assert.ok(calls.length > before);
+  assert.ok(calls.some((c) => c.name === 'arc'), '应该画了棋子 / 高亮');
 });

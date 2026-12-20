@@ -1,23 +1,28 @@
 ---
 name: games
-description: 通过 mir-games 插件的只读 MCP 工具 games_highscores 查询用户在 MIR 小游戏面板（贪吃蛇 / 俄罗斯方块 / 蜘蛛纸牌）里的最高分与通关记录；并了解面板玩法与键位。仅在用户明确问起「我某游戏最高分 / 通关几次 / 怎么玩」时使用，不要主动播报、不要改成绩。
+description: 通过 mir-games 插件的只读 MCP 工具 games_highscores 查询用户在 MIR 小游戏面板（贪吃蛇 / 俄罗斯方块 / 蜘蛛纸牌 / 2048 / 扫雷 / 打砖块 / 五子棋 / 记忆翻牌）里的最高分与通关记录；并了解面板玩法与键位。仅在用户明确问起「我某游戏最高分 / 通关几次 / 怎么玩」时使用，不要主动播报、不要改成绩。
 ---
 
 # 小游戏（mir-games）
 
-MIR 左栏「游戏」面板里的三款休闲小游戏（纯前端 Canvas 2D / DOM，零外部依赖），成绩按游戏分开存在 `~/.mir/mir-games/`：
+MIR 左栏「游戏」面板里的八款休闲小游戏（纯前端 Canvas 2D / DOM，零外部依赖），成绩按游戏分开存在 `~/.mir/mir-games/`：
 
 | 文件 | 游戏 | 记录内容 |
 |---|---|---|
 | `snake.json` | 贪吃蛇 | `highScore` / `plays` / `totalScore` / `lastScore` |
 | `tetris.json` | 俄罗斯方块 | `highScore` / `bestLines` / `bestLevel` / `plays` / `totalLines` |
 | `spider.json` | 蜘蛛纸牌 | `wins` / `plays` / `bestMoves` / `bestTimeMs` / `byDifficulty['1'|'2'|'4']` |
+| `g2048.json` | 2048 | `highScore` / `bestTile` / `plays` / `totalScore` |
+| `minesweeper.json` | 扫雷 | `wins` / `plays` / `bestTimeMs` / `byLevel['beginner'|'intermediate'|'expert']` |
+| `breakout.json` | 打砖块 | `highScore` / `bestLevel` / `plays` / `totalScore` |
+| `gomoku.json` | 五子棋 | `wins` / `losses` / `plays` / `aiWins` / `aiLosses` / `aiPlays` |
+| `memory.json` | 记忆翻牌 | `wins` / `plays` / `bestMoves` / `bestTimeMs` / `bySize['4'|'6']` |
 
 ## 工具（只读）
 
 | 工具 | 参数 | 说明 |
 |---|---|---|
-| `games_highscores` | `{ game?: "snake" \| "tetris" \| "spider" }` | 不传 `game` 返回三款的完整记录 + 一句话摘要（`summary`）；传 `game` 只返回那一款 |
+| `games_highscores` | `{ game?: "snake" \| "tetris" \| "spider" \| "g2048" \| "minesweeper" \| "breakout" \| "gomoku" \| "memory" }` | 不传 `game` 返回八款的完整记录 + 一句话摘要（`summary`）；传 `game` 只返回那一款 |
 
 返回形如 `{ ok: true, count, games: { snake: { label, highScore, plays, totalScore, lastScore, bestAt } , ... }, summary: { snake: "最高分 120（玩过 3 局）", ... } }`。
 
@@ -25,7 +30,7 @@ MIR 左栏「游戏」面板里的三款休闲小游戏（纯前端 Canvas 2D / 
 
 ## 什么时候用
 
-- 用户明确问：「我贪吃蛇最高分多少」「蜘蛛纸牌 4 花色通关过吗」「Tetris 我最高消了几行」→ 调 `games_highscores`，用 `summary` 里的原话回答。
+- 用户明确问：「我贪吃蛇最高分多少」「蜘蛛纸牌 4 花色通关过吗」「Tetris 我最高消了几行」「我扫雷高级最快多久」「2048 我最大方块到多少」→ 调 `games_highscores`，用 `summary` 里的原话回答。
 - 用户问「怎么玩 / 键位是什么」→ 照下面的表回答，不用调工具。
 
 ## 什么时候不要用
@@ -44,3 +49,18 @@ MIR 左栏「游戏」面板里的三款休闲小游戏（纯前端 Canvas 2D / 
 
 ### 蜘蛛纸牌（DOM）
 难度在面板顶部切：1 花色 / 2 花色 / 4 花色（104 张牌，2 副）；发 10 列（前 4 列 6 张、后 6 列 5 张，每列只有最后一张明牌），剩余 50 张在发牌堆（点「发牌堆」或按 D / Enter，每次每列发 1 张，共 5 次）。移动规则：只能搬**同花色连续降序**的牌串，放到同花且大 1 的顶牌上；**空列只收 K 开头的牌串**；10 列都非空才能发牌；列尾凑齐同花 K→A 13 张自动收走，收满 8 组通关。操作：点牌串选中 → 点目标列移动（也可以直接拖拽），U / Ctrl+Z 撤销一步，N 新局，Esc 取消选中。
+
+### 2048（Canvas）
+方向键 / WASD 滑动（触摸板可滑动手势），一格内合并只发生一次（[2,2,2,2] → [4,4,0,0]），每次合并得分 = 合成出的方块值，走不动的方向不刷方块；Z 撤销一步，R 重开；首次合成 2048 会提示「可以继续玩」；棋盘满且无相邻同值结束。
+
+### 扫雷（DOM）
+顶部切难度：初级 9×9-10 雷 / 中级 16×16-40 雷 / 高级 16×30-99 雷。左键开格、右键插旗（触屏长按 420ms 插旗）、点已揭开的数字可快捷开格（周围旗数等于数字时揭开其余邻格，旗插错会踩雷）。**首点不炸**（第一次点开才布雷，且该格与周围 8 格无雷，一定展开一片 0 区）；踩雷失败，揭开所有非雷格通关；顶部显示剩余雷数、用时与当前难度最佳时间。R 重开。
+
+### 打砖块（Canvas）
+鼠标移动或 ← → / A D 控板，空格或点击画面发球，R 重开。3 条命，球落底扣一条；砖块 1~2 击耐久（第 2 关起出现 2 击砖），打伤 +5、打碎 +10×关卡；砖块清空进下一关，球速每关 ×1.08（240 起，封顶 520）；挡板反弹按撞击点偏移给出 ±60° 出射角。
+
+### 五子棋（Canvas）
+15×15，黑先，横竖斜连成 ≥5 子即胜（不设禁手）。顶部切「人机对战」（你执黑，内置启发式评分 AI 执白）/「双人对战」；点击棋盘落子；R 新局。
+
+### 记忆翻牌（DOM）
+顶部切 4×4（8 对）/ 6×6（18 对）；点击翻两张，图案相同即配对（永久亮着），不同则亮 700ms 后翻回；每翻一对计 1 步，第一次翻牌开始计时，全部配对通关；R 重开。

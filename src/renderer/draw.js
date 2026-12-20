@@ -222,3 +222,178 @@ export function drawTetrisPreview(canvas, type) {
     ctx.fill();
   }
 }
+
+/* ------------------------------------------------------------------ 2048 */
+
+export const G2048_TILE_COLORS = Object.freeze([
+  '#1a1d24', // 0 空格
+  '#eee4da', // 2
+  '#ede0c8', // 4
+  '#f2b179', // 8
+  '#f59563', // 16
+  '#f67c5f', // 32
+  '#f65e3b', // 64
+  '#edcf72', // 128
+  '#edcc61', // 256
+  '#edc850', // 512
+  '#edc53f', // 1024
+  '#edc22e', // 2048
+  '#3c3a32' // 4096+
+]);
+
+export function draw2048(ctx, state, { cell }) {
+  const size = state.size;
+  const w = size * cell;
+  ctx.clearRect(0, 0, w + 2, w + 2);
+  ctx.fillStyle = '#12141a';
+  ctx.fillRect(0, 0, w, w);
+
+  const gap = Math.max(2, cell * 0.06);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const value = state.board[y][x];
+      const tier = Math.min(G2048_TILE_COLORS.length - 1, tileTierOf(value));
+      const px = x * cell + gap;
+      const py = y * cell + gap;
+      const size2 = cell - gap * 2;
+      ctx.fillStyle = G2048_TILE_COLORS[tier];
+      roundRectPath(ctx, px, py, size2, size2, Math.max(2, cell * 0.1));
+      ctx.fill();
+      if (!value) continue;
+      const text = String(value);
+      const digits = text.length;
+      const fontSize = Math.max(8, Math.floor((cell - gap * 2) * (digits <= 2 ? 0.44 : digits === 3 ? 0.36 : digits === 4 ? 0.29 : 0.24)));
+      ctx.fillStyle = value <= 4 ? '#3a2f26' : '#f9fafb';
+      ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, px + size2 / 2, py + size2 / 2 + fontSize * 0.04);
+    }
+  }
+}
+
+function tileTierOf(value) {
+  if (!value) return 0;
+  let tier = 0;
+  let v = value;
+  while (v > 2 && tier < 11) {
+    v /= 2;
+    tier += 1;
+  }
+  return tier + 1;
+}
+
+/* ---------------------------------------------------------------- 打砖块 */
+
+export function drawBreakout(ctx, state, { scale = 1, worldW = 480, worldH = 360 } = {}) {
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.clearRect(0, 0, worldW + 2, worldH + 2);
+  ctx.fillStyle = BOARD_BG;
+  ctx.fillRect(0, 0, worldW, worldH);
+
+  // 砖块：1 耐久 = 青绿，2 耐久 = 橙红（受伤后变暗）
+  for (const b of state.bricks) {
+    if (!b.alive) continue;
+    const pad = 1.2;
+    ctx.fillStyle = b.hp >= 2 ? '#fb7185' : '#4ade80';
+    if (b.hp >= 2) ctx.fillStyle = '#fb7185';
+    roundRectPath(ctx, b.x + pad, b.y + pad, b.w - pad * 2, b.h - pad * 2, 3);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+    roundRectPath(ctx, b.x + pad + 2, b.y + pad + 2, b.w - pad * 2 - 4, Math.max(1, b.h * 0.28), 2);
+    ctx.fill();
+  }
+
+  // 挡板
+  const p = state.paddle;
+  ctx.fillStyle = '#7dd3fc';
+  roundRectPath(ctx, p.x, p.y, p.w, p.h, 4);
+  ctx.fill();
+
+  // 球
+  const ball = state.ball;
+  ctx.beginPath();
+  ctx.fillStyle = '#f8fafc';
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/* ---------------------------------------------------------------- 五子棋 */
+
+export function drawGomoku(ctx, state, { cell, pad = 0 } = {}) {
+  const size = state.size;
+  const boardSize = (size - 1) * cell;
+  const w = boardSize + pad * 2 + cell;
+  ctx.clearRect(0, 0, w + 2, w + 2);
+  ctx.fillStyle = '#1b1f2a';
+  ctx.fillRect(0, 0, w, w);
+
+  const origin = pad + cell / 2;
+  ctx.strokeStyle = 'rgba(226, 232, 240, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = 0; i < size; i += 1) {
+    const p = Math.round(origin + i * cell) + 0.5;
+    ctx.moveTo(origin, p);
+    ctx.lineTo(origin + boardSize, p);
+    ctx.moveTo(p, origin);
+    ctx.lineTo(p, origin + boardSize);
+  }
+  ctx.stroke();
+
+  // 星位
+  const stars = size === 15 ? [[3, 3], [11, 3], [3, 11], [11, 11], [7, 7]] : [[3, 3], [size - 4, 3], [3, size - 4], [size - 4, size - 4], [Math.floor(size / 2), Math.floor(size / 2)]];
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.5)';
+  for (const [sx, sy] of stars) {
+    if (sx >= size || sy >= size) continue;
+    ctx.beginPath();
+    ctx.arc(origin + sx * cell, origin + sy * cell, Math.max(1.5, cell * 0.07), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 棋子
+  for (let i = 0; i < state.board.length; i += 1) {
+    const v = state.board[i];
+    if (!v) continue;
+    const x = origin + (i % size) * cell;
+    const y = origin + Math.floor(i / size) * cell;
+    const r = cell * 0.42;
+    ctx.beginPath();
+    ctx.fillStyle = v === 1 ? '#111318' : '#f8fafc';
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    if (v === 1) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  // 最后一手标记
+  if (Number.isInteger(state.lastMove) && state.lastMove >= 0) {
+    const x = origin + (state.lastMove % size) * cell;
+    const y = origin + Math.floor(state.lastMove / size) * cell;
+    ctx.beginPath();
+    ctx.strokeStyle = '#fb7185';
+    ctx.lineWidth = Math.max(1.5, cell * 0.08);
+    ctx.arc(x, y, cell * 0.2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 连五高亮
+  if (Array.isArray(state.winLine)) {
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = Math.max(2, cell * 0.1);
+    ctx.beginPath();
+    for (const i of state.winLine) {
+      const x = origin + (i % size) * cell;
+      const y = origin + Math.floor(i / size) * cell;
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, cell * 0.44, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+  }
+}
